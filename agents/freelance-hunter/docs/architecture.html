@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture de données — Freelance Hunter</title>
+<meta name="claude:search" content="Schéma d'architecture de données d'un agent IA local qui collecte des offres de missions freelance, les note et rédige des propositions. Un grand diagramme de flux montre les sources, le collecteur, SQLite, ChromaDB, Ollama, le scoreur, le rédacteur, le résumé et la boucle de retour. Suivent le modèle de données table par table, le cycle de vie d'une mission et l'avancement des leçons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#121315,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--panel:light-dark(#ffffff,#1d1f23);--line:light-dark(#c4c8ce,#3a3d43);--acc:#ff4f00;--soft:light-dark(#fff1ea,#2a1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 64px}
+h1{font-weight:500;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-weight:500;font-size:26px;line-height:1.15;margin:56px 0 6px;letter-spacing:-.01em}
+.lead{color:var(--mute);max-width:68ch;margin:0 0 22px}
+p.sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
+code{font-family:"Geist Mono",ui-monospace,monospace;font-size:.88em;overflow-wrap:anywhere}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px}
+.scroll{overflow-x:auto}
+svg.arch{display:block;width:100%;min-width:900px;height:auto;color:var(--ink);font-family:Geist,system-ui,sans-serif}
+.arch .box{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.arch .zone{fill:none;stroke:var(--line);stroke-dasharray:4 5}
+.arch .hot{fill:var(--soft);stroke:var(--acc);stroke-width:2}
+.arch .t{font-size:14px;font-weight:600;fill:currentColor}
+.arch .s{font-size:12px;fill:var(--mute)}
+.arch .m{font-size:11.5px;font-family:"Geist Mono",monospace;fill:currentColor}
+.arch .z{font-size:12px;fill:var(--mute);font-weight:500}
+.arch .e{stroke:currentColor;stroke-width:1.4;fill:none}
+.arch .fb{stroke:var(--acc);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.arch .el{font-size:11.5px;fill:var(--mute)}
+.arch .ea{font-size:11.5px;fill:var(--acc);font-weight:600}
+.arch .n{fill:var(--acc)}
+.arch .nt{fill:#fff;font-size:12px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h3{margin:0 0 2px;font-size:17px;font-weight:600;font-family:"Geist Mono",monospace}
+.card .w{font-size:13px;color:var(--mute);margin:0 0 10px}
+.card ul{list-style:none;margin:0;padding:0}
+.card li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
+.card li code{font-size:13px;flex:none;overflow-wrap:normal}
+.card li span{color:var(--mute);text-align:end}
+.pk{color:var(--acc);font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-top:12px}
+.tag.ok{border-color:var(--acc);color:var(--acc)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px}
+.st b{display:block;font-family:"Geist Mono",monospace;font-weight:500}
+.st small{color:var(--mute)}
+.st.win{border-color:var(--acc);background:var(--soft)}
+.ar{color:var(--mute)}
+.steps{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.row .k{font-family:"Geist Mono",monospace;font-size:13px;color:var(--mute)}
+.bar{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bar.done{border-color:var(--acc);background:var(--soft)}
+.bar.now{border-color:var(--acc);border-style:dashed}
+.bar span{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.arch .fb{animation:d 1.2s linear infinite}@keyframes d{to{stroke-dashoffset:-20}}}
+</style>
+</head>
+<body>
+<main>
+<h1>Freelance Hunter : architecture de données</h1>
+<p class="lead">Tout tourne sur ta machine. Les offres entrent à gauche, sont mémorisées au centre, analysées par le LLM local à droite, et ton retour (gagnée ou perdue) revient améliorer l'agent.</p>
+
+<figure>
+<div class="scroll">
+<svg class="arch" viewBox="0 0 1200 640" role="img" aria-label="Flux de données : les sources RSS, API et e-mails alimentent le collecteur qui écrit dans SQLite ; le profil est indexé dans ChromaDB ; le scoreur et le rédacteur lisent SQLite et ChromaDB, appellent Ollama, et écrivent scores et brouillons ; le résumé quotidien part vers toi ; ton retour revient dans SQLite.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker>
+</defs>
+
+<!-- zones -->
+<rect class="zone" x="10" y="30" width="200" height="490" rx="12"/>
+<text class="z" x="24" y="52">ENTRÉES</text>
+<rect class="zone" x="455" y="30" width="290" height="500" rx="12"/>
+<text class="z" x="469" y="52">MÉMOIRE (data/)</text>
+<rect class="zone" x="775" y="30" width="210" height="500" rx="12"/>
+<text class="z" x="789" y="52">INTELLIGENCE</text>
+<rect class="zone" x="1005" y="30" width="185" height="500" rx="12"/>
+<text class="z" x="1019" y="52">SORTIES</text>
+
+<!-- sources -->
+<rect class="box" x="25" y="80" width="170" height="54" rx="8"/>
+<text class="t" x="40" y="103">Flux RSS</text><text class="s" x="40" y="122">sites d'emploi</text>
+<rect class="box" x="25" y="150" width="170" height="54" rx="8"/>
+<text class="t" x="40" y="173">API publiques</text><text class="s" x="40" y="192">JSON, sans scraping</text>
+<rect class="box" x="25" y="220" width="170" height="54" rx="8" stroke-dasharray="5 4"/>
+<text class="t" x="40" y="243">E-mails d'alerte</text><text class="s" x="40" y="262">Malt, Upwork… (V2)</text>
+<rect class="box" x="25" y="400" width="170" height="80" rx="8"/>
+<text class="t" x="40" y="425">Ton profil</text><text class="s" x="40" y="445">CV, projets, tarifs,</text><text class="s" x="40" y="462">propositions passées</text>
+
+<!-- collector -->
+<rect class="hot" x="245" y="120" width="180" height="120" rx="10"/>
+<circle class="n" cx="265" cy="142" r="11"/><text class="nt" x="265" y="146" text-anchor="middle">1</text>
+<text class="t" x="283" y="147">Collecteur</text>
+<text class="m" x="262" y="175">collector.py</text>
+<text class="s" x="262" y="197">fetch → parse → save</text>
+<text class="s" x="262" y="216">cron, 1 fois par jour</text>
+
+<path class="e" d="M195 107 H220 V160 H243" marker-end="url(#a)"/>
+<path class="e" d="M195 177 H243" marker-end="url(#a)"/>
+<path class="e" d="M195 247 H220 V200 H243" marker-end="url(#a)"/>
+
+<!-- SQLite -->
+<rect class="box" x="470" y="70" width="260" height="290" rx="10"/>
+<text class="t" x="486" y="96">SQLite</text><text class="m" x="714" y="96" text-anchor="end">missions.db</text>
+<rect class="hot" x="486" y="110" width="228" height="50" rx="6"/>
+<text class="m" x="498" y="131">missions</text><text class="s" x="498" y="150">les offres brutes</text>
+<rect class="box" x="486" y="170" width="228" height="50" rx="6"/>
+<text class="m" x="498" y="191">scores</text><text class="s" x="498" y="210">note 0-100 et raisons</text>
+<rect class="box" x="486" y="230" width="228" height="50" rx="6"/>
+<text class="m" x="498" y="251">propositions</text><text class="s" x="498" y="270">brouillons à relire</text>
+<rect class="box" x="486" y="290" width="228" height="50" rx="6"/>
+<text class="m" x="498" y="311">retours</text><text class="s" x="498" y="330">gagnée, perdue, montant</text>
+
+<path class="e" d="M425 150 H484" marker-end="url(#a)"/>
+<text class="el" x="432" y="142">écrit</text>
+
+<!-- Chroma -->
+<rect class="box" x="470" y="400" width="260" height="110" rx="10"/>
+<text class="t" x="486" y="426">ChromaDB</text><text class="m" x="714" y="426" text-anchor="end">vecteurs</text>
+<text class="m" x="486" y="454">profil</text><text class="s" x="560" y="454">morceaux du CV</text>
+<text class="m" x="486" y="480">gagnantes</text><text class="s" x="560" y="480">textes qui ont gagné</text>
+
+<path class="e" d="M195 440 H468" marker-end="url(#a)"/>
+<text class="el" x="232" y="432">découpé et indexé (étape 2)</text>
+
+<!-- processing -->
+<rect class="box" x="790" y="80" width="180" height="110" rx="10"/>
+<circle class="n" cx="810" cy="102" r="11"/><text class="nt" x="810" y="106" text-anchor="middle">2</text>
+<text class="t" x="828" y="107">Scoreur</text>
+<text class="s" x="806" y="134">similarité offre ↔ profil</text>
+<text class="s" x="806" y="153">+ LLM qui justifie</text>
+<text class="m" x="806" y="176">JSON, temp. 0,1</text>
+
+<rect class="box" x="790" y="230" width="180" height="110" rx="10"/>
+<circle class="n" cx="810" cy="252" r="11"/><text class="nt" x="810" y="256" text-anchor="middle">3</text>
+<text class="t" x="828" y="257">Rédacteur</text>
+<text class="s" x="806" y="284">proposition sur mesure</text>
+<text class="s" x="806" y="303">inspirée des gagnantes</text>
+<text class="m" x="806" y="326">texte, temp. 0,7</text>
+
+<rect class="box" x="790" y="400" width="180" height="110" rx="10"/>
+<text class="t" x="806" y="426">Ollama</text>
+<text class="m" x="806" y="448">localhost:11434</text>
+<text class="s" x="806" y="472">qwen2.5:7b</text>
+<text class="s" x="806" y="491">nomic-embed-text</text>
+
+<!-- storage -> processing -->
+<path class="e" d="M714 135 H788" marker-end="url(#a)"/>
+<text class="el" x="738" y="127">nouvelles</text>
+<path class="e" d="M788 175 H716" marker-end="url(#a)"/>
+<text class="el" x="742" y="190">note</text>
+<path class="e" d="M716 195 H752 V250 H788" marker-end="url(#a)"/>
+<text class="el" x="756" y="243">≥ 70</text>
+<path class="e" d="M788 270 H716" marker-end="url(#a)"/>
+<text class="el" x="720" y="287">brouillon</text>
+<path class="e" d="M730 455 H770 V325 H788" marker-end="url(#a)" stroke-dasharray="3 3"/>
+<path class="e" d="M770 325 V190" stroke-dasharray="3 3"/>
+<path class="e" d="M770 190 H788" marker-end="url(#a)" stroke-dasharray="3 3"/>
+<text class="el" x="733" y="472">contexte</text>
+<path class="e" d="M880 340 V398" marker-end="url(#a)"/>
+<text class="el" x="887" y="374">HTTP (②, ③)</text>
+<path class="e" d="M788 490 H732" marker-end="url(#a)"/>
+<text class="el" x="738" y="505">vecteurs</text>
+
+<!-- outputs -->
+<rect class="box" x="1020" y="230" width="155" height="110" rx="10"/>
+<circle class="n" cx="1040" cy="252" r="11"/><text class="nt" x="1040" y="256" text-anchor="middle">4</text>
+<text class="t" x="1058" y="257">Résumé</text>
+<text class="s" x="1036" y="284">Telegram ou</text>
+<text class="s" x="1036" y="303">Streamlit</text>
+<text class="m" x="1036" y="326">top 5 du jour</text>
+<path class="e" d="M970 285 H1018" marker-end="url(#a)"/>
+
+<rect class="hot" x="1020" y="400" width="155" height="110" rx="10"/>
+<circle class="n" cx="1040" cy="422" r="11"/><text class="nt" x="1040" y="426" text-anchor="middle">5</text>
+<text class="t" x="1058" y="427">Toi</text>
+<text class="s" x="1036" y="454">relis, envoies,</text>
+<text class="s" x="1036" y="473">notes le résultat</text>
+<path class="e" d="M1097 340 V398" marker-end="url(#a)"/>
+
+<!-- feedback -->
+<path class="fb" d="M1097 510 V585 H445 V315 H484" marker-end="url(#ao)"/>
+<text class="ea" x="790" y="603">6 · boucle de retour : gagnée / perdue → retours et « gagnantes »</text>
+</svg>
+</div>
+<figcaption>Flèches pleines : flux de données. Pointillés gris : le contexte lu dans ChromaDB. Pointillés orange : ton retour, qui rend l'agent meilleur à chaque mission. Les numéros correspondent aux étapes du projet.</figcaption>
+</figure>
+
+<h2>Le modèle de données</h2>
+<p class="sub">Quatre tables SQLite reliées par l'<code>url</code> de l'offre, et deux collections de vecteurs. Chaque table arrive avec une leçon.</p>
+<div class="grid" id="tables"></div>
+
+<h2>La vie d'une mission</h2>
+<p class="sub">Chaque offre avance d'un statut à l'autre. L'agent fait la partie gauche, toi la partie droite.</p>
+<div class="flow" id="life"></div>
+
+<h2>Où on en est</h2>
+<p class="sub">On construit les briques dans l'ordre où les données les traversent.</p>
+<div class="steps" id="steps"></div>
+</main>
+
+<script>
+{
+const T=[
+ {n:'missions',w:'SQLite · leçon 1',ok:1,c:[['url','PK'],['titre','texte'],['description','texte'],['date','date de publication'],['source','nom du flux'],['collecte_le','horodatage']]},
+ {n:'scores',w:'SQLite · leçon 2',c:[['url','PK → missions'],['score','0 à 100'],['raisons','pourquoi cette note'],['modele','ex. qwen2.5:7b'],['note_le','horodatage']]},
+ {n:'propositions',w:'SQLite · leçon 3',c:[['id','PK'],['url','→ missions'],['texte','le brouillon'],['statut','brouillon, envoyée'],['cree_le','horodatage']]},
+ {n:'retours',w:'SQLite · leçon 6',c:[['url','PK → missions'],['resultat','gagnée, perdue, sans réponse'],['montant','€ facturés'],['commentaire','ce que tu retiens'],['date','horodatage']]},
+ {n:'profil',w:'ChromaDB · leçon 2',c:[['id','morceau n°'],['document','extrait du CV'],['embedding','768 nombres'],['metadata','compétence, projet, tarif']]},
+ {n:'gagnantes',w:'ChromaDB · leçon 6',c:[['id','→ propositions'],['document','texte envoyé'],['embedding','768 nombres'],['metadata','secteur, montant']]}
+];
+document.getElementById('tables').innerHTML=T.map(t=>`<div class="card"><h3>${t.n}</h3><p class="w">${t.w}</p><ul>${t.c.map(([k,v])=>`<li><code class="${v.startsWith('PK')?'pk':''}">${k}</code><span>${v}</span></li>`).join('')}</ul><span class="tag ${t.ok?'ok':''}">${t.ok?'créée':'à venir'}</span></div>`).join('');
+
+const L=[['nouvelle','collectée'],['notée','score calculé'],['retenue','score ≥ 70'],['brouillon','proposition écrite'],['envoyée','par toi'],['gagnée','mission signée',1]];
+document.getElementById('life').innerHTML=L.map(([a,b,w],i)=>(i?'<span class="ar">→</span>':'')+`<div class="st ${w?'win':''}"><b>${a}</b><small>${b}</small></div>`).join('');
+
+const S=[['Étape 0','LLM local : client Ollama','fait','done'],['Étape 1','Collecteur RSS → table missions','en cours','now'],['Étape 2','Profil ChromaDB + scoreur → table scores','à venir'],['Étape 3','Rédacteur → table propositions','à venir'],['Étape 4','Boucle de l\'agent : outils et décisions','à venir'],['Étape 5','Résumé Telegram et cron','à venir'],['Étape 6','Boucle de retour → retours et gagnantes','à venir']];
+document.getElementById('steps').innerHTML=S.map(([k,v,s,c])=>`<div class="row"><span class="k">${k}</span><div class="bar ${c||''}">${v}<span>${s}</span></div></div>`).join('');
+}
+</script>
+</body>
+</html>
