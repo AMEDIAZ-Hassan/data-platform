@@ -51,7 +51,7 @@ freelance-hunter/
 
 ## Avancement
 
-- [ ] Étape 0 : LLM local opérationnel
+- [x] Étape 0 : LLM local opérationnel
 - [ ] Étape 1 : collecteur RSS et SQLite
 - [ ] Étape 2 : profil et score par embeddings
 - [ ] Étape 3 : rédaction des propositions
