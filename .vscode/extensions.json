@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "charliermarshall.ruff",
+    "mhutchie.git-graph",
+    "eamodio.gitlens",
+    "github.vscode-pull-request-github",
+    "qwtel.sqlite-viewer"
+  ],
+  "unwantedRecommendations": [
+    "visualstudioexptteam.vscodeintellicode"
+  ]
+}

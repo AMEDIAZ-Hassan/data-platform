@@ -1,0 +1,33 @@
+{
+  // ── Git : garder les branches distantes (origin/*) à jour, comme IntelliJ ──
+  "git.autofetch": true,
+  "git.autofetchPeriod": 180,
+  "git.pruneOnFetch": true,
+  "git.branchSortOrder": "committerdate",
+  "git.confirmSync": true,
+  "git.enableSmartCommit": false,
+  "git.showPushSuccessNotification": true,
+
+  // ── Graphe des commits dans l'onglet Source Control (équivalent du « Log » d'IntelliJ) ──
+  "scm.showHistoryGraph": true,
+  "scm.graph.badges": "all",
+  "scm.defaultViewMode": "tree",
+
+  // ── Python : utiliser le .venv de l'agent ──
+  "python.defaultInterpreterPath": "${workspaceFolder}/agents/freelance-hunter/.venv/Scripts/python.exe",
+  "python.terminal.activateEnvironment": true,
+  "[python]": {
+    "editor.defaultFormatter": "charliermarshall.ruff",
+    "editor.formatOnSave": true
+  },
+
+  // ── Confort ──
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.ruff_cache": true
+  },
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "editor.rulers": [100]
+}
